@@ -63,8 +63,12 @@ export const deleteNoteAtom = atom(null, async (get, set, noteId: NoteId) => {
   try {
     await deleteNote(noteId);
   } catch (error) {
-    set(pushErrorAtom, toAppError(error));
-    return;
+    const appError = toAppError(error);
+    set(pushErrorAtom, appError);
+    // A note the backend no longer has is dropped locally too; other errors keep it.
+    if (appError.kind !== "notFound") {
+      return;
+    }
   }
 
   if (get(selectedNoteIdAtom) === noteId) {

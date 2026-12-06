@@ -1,5 +1,5 @@
 import { useAtomValue, useSetAtom } from "jotai";
-import { createNoteAtom, notesStatusAtom, selectedNoteAtom } from "../../state/notes";
+import { createNoteAtom, notesAtom, notesStatusAtom, selectedNoteAtom } from "../../state/notes";
 import { NoteEditor } from "./NoteEditor";
 import { NotesList } from "./NotesList";
 import "./notes.css";
@@ -7,6 +7,7 @@ import "./notes.css";
 export function NotesPage() {
   const status = useAtomValue(notesStatusAtom);
   const selectedNote = useAtomValue(selectedNoteAtom);
+  const hasNotes = useAtomValue(notesAtom).length > 0;
   const createNote = useSetAtom(createNoteAtom);
 
   return (
@@ -29,7 +30,9 @@ export function NotesPage() {
         {selectedNote ? (
           <NoteEditor key={selectedNote.id} note={selectedNote} />
         ) : (
-          <div className="notes-page__empty">{status === "ready" ? "Выберите заметку" : null}</div>
+          <div className="notes-page__empty">
+            {status !== "ready" ? null : hasNotes ? "Выберите заметку" : "Создайте первую заметку"}
+          </div>
         )}
       </section>
     </div>
