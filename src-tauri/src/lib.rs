@@ -1,10 +1,35 @@
 mod commands;
+mod error;
+mod model;
+mod store;
+
+use std::sync::Mutex;
+
+use tauri::Manager;
+
+use crate::error::AppError;
+use crate::store::NotesStore;
+
+const NOTES_FILE_NAME: &str = "notes.json";
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![])
+        .setup(|app| {
+            let data_dir = app
+                .path()
+                .app_data_dir()
+                .map_err(|err| AppError::AppDataDir(err.to_string()))?;
+            app.manage(Mutex::new(NotesStore::new(data_dir.join(NOTES_FILE_NAME))));
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::get_notes,
+            commands::create_note,
+            commands::update_note,
+            commands::delete_note,
+        ])
         .run(tauri::generate_context!());
 
     if let Err(err) = result {
