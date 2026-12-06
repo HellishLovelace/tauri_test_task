@@ -1,5 +1,9 @@
+import { useSetAtom } from "jotai";
+import { useEffect } from "react";
 import { NavLink, Outlet } from "react-router";
 import { routes } from "../routes";
+import { loadNotesAtom } from "../state/notes";
+import { ErrorToasts } from "./ErrorToasts";
 
 const navItems = [
   { to: routes.notes, label: "Заметки" },
@@ -7,6 +11,13 @@ const navItems = [
 ] as const;
 
 export function AppLayout() {
+  const loadNotes = useSetAtom(loadNotesAtom);
+
+  // Notes are loaded once per app session, independent of the current page.
+  useEffect(() => {
+    void loadNotes();
+  }, [loadNotes]);
+
   return (
     <div className="app">
       <nav className="app-nav">
@@ -23,6 +34,7 @@ export function AppLayout() {
       <main className="app-content">
         <Outlet />
       </main>
+      <ErrorToasts />
     </div>
   );
 }
