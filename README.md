@@ -3,6 +3,7 @@
 Десктопное приложение на Tauri 2 + React + TypeScript + Jotai.
 
 Страницы:
+
 - «Заметки»
 - «3D-сфера» (Babylon.js)
 
