@@ -2,6 +2,7 @@ mod commands;
 mod error;
 mod model;
 mod store;
+mod window_close;
 
 use std::sync::Mutex;
 
@@ -9,6 +10,7 @@ use tauri::Manager;
 
 use crate::error::AppError;
 use crate::store::NotesStore;
+use crate::window_close::CloseGuard;
 
 const NOTES_FILE_NAME: &str = "notes.json";
 
@@ -16,6 +18,8 @@ const NOTES_FILE_NAME: &str = "notes.json";
 pub fn run() {
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .manage(CloseGuard::default())
+        .on_window_event(window_close::on_window_event)
         .setup(|app| {
             let data_dir = app
                 .path()
