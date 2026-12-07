@@ -18,7 +18,6 @@ const NOTES_FILE_NAME: &str = "notes.json";
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let result = tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
         .manage(CloseGuard::default())
         .on_window_event(window_close::on_window_event)
         .on_menu_event(menu::handle_event)
