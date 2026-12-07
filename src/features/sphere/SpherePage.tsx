@@ -1,8 +1,12 @@
-export function SpherePage() {
+import { SphereCanvas } from "./SphereCanvas";
+import { SphereSettingsPanel } from "./SphereSettingsPanel";
+import "./sphere.css";
+
+export default function SpherePage() {
   return (
-    <section>
-      <h1>3D-сфера</h1>
-      <p>Здесь будет сцена Babylon.js.</p>
-    </section>
+    <div className="sphere-page">
+      <SphereCanvas />
+      <SphereSettingsPanel />
+    </div>
   );
 }
