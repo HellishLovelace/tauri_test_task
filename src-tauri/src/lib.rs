@@ -5,7 +5,7 @@ mod model;
 mod store;
 mod window_close;
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use tauri::Manager;
 
@@ -26,7 +26,9 @@ pub fn run() {
                 .path()
                 .app_data_dir()
                 .map_err(|err| AppError::AppDataDir(err.to_string()))?;
-            app.manage(Mutex::new(NotesStore::new(data_dir.join(NOTES_FILE_NAME))));
+            let store: commands::SharedStore =
+                Arc::new(Mutex::new(NotesStore::new(data_dir.join(NOTES_FILE_NAME))));
+            app.manage(store);
             app.set_menu(menu::build(app.handle())?)?;
             Ok(())
         })

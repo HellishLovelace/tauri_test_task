@@ -130,6 +130,23 @@ export async function interceptWindowClose(beforeClose: () => Promise<void>): Pr
 /** Backend event names; must match `src-tauri/src/menu.rs`. */
 const NOTE_CREATED_EVENT = "notes://created";
 const APP_ERROR_EVENT = "app://error";
+const APP_WARNING_EVENT = "app://warning";
+
+/** Recoverable problem reported by the backend, e.g. a corrupt notes file moved aside. */
+export interface AppWarning {
+  kind: string;
+  message: string;
+  path: string;
+}
+
+function isAppWarning(value: unknown): value is AppWarning {
+  return (
+    isRecord(value) &&
+    typeof value.kind === "string" &&
+    typeof value.message === "string" &&
+    typeof value.path === "string"
+  );
+}
 
 /** Subscribes to notes created outside of the UI (native menu). Resolves to an unsubscribe function. */
 export function onNoteCreated(handler: (note: Note) => void): Promise<() => void> {
@@ -144,5 +161,14 @@ export function onNoteCreated(handler: (note: Note) => void): Promise<() => void
 export function onAppError(handler: (error: AppError) => void): Promise<() => void> {
   return listen<unknown>(APP_ERROR_EVENT, (event) => {
     handler(toAppError(event.payload));
+  });
+}
+
+/** Subscribes to backend warnings (`app://warning`). */
+export function onAppWarning(handler: (warning: AppWarning) => void): Promise<() => void> {
+  return listen<unknown>(APP_WARNING_EVENT, (event) => {
+    if (isAppWarning(event.payload)) {
+      handler(event.payload);
+    }
   });
 }
