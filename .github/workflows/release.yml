@@ -14,8 +14,8 @@ jobs:
     name: Windows installer
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -34,3 +34,6 @@ jobs:
           releaseBody: "Установщики для Windows (NSIS .exe и MSI). Описание проекта — в README."
           releaseDraft: true
           prerelease: false
+          # GitHub strips non-ASCII characters from asset names, so the Cyrillic
+          # product name would turn into "_1.0.0_x64-setup.exe".
+          releaseAssetNamePattern: "test-task_[version]_[arch][setup][ext]"
