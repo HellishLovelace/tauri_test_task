@@ -1,8 +1,9 @@
 /**
- * The only module that talks to the Tauri backend (commands and window events).
+ * The only module that talks to the Tauri backend (commands, backend events, window events).
  * Every command result is validated at runtime and every failure is normalized to `AppError`.
  */
 import { invoke, type InvokeArgs } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 export type NoteId = string;
@@ -123,5 +124,25 @@ export async function interceptWindowClose(beforeClose: () => Promise<void>): Pr
     } finally {
       await appWindow.destroy();
     }
+  });
+}
+
+/** Backend event names; must match `src-tauri/src/menu.rs`. */
+const NOTE_CREATED_EVENT = "notes://created";
+const APP_ERROR_EVENT = "app://error";
+
+/** Subscribes to notes created outside of the UI (native menu). Resolves to an unsubscribe function. */
+export function onNoteCreated(handler: (note: Note) => void): Promise<() => void> {
+  return listen<unknown>(NOTE_CREATED_EVENT, (event) => {
+    if (isNote(event.payload)) {
+      handler(event.payload);
+    }
+  });
+}
+
+/** Subscribes to errors reported by the backend outside of command results. */
+export function onAppError(handler: (error: AppError) => void): Promise<() => void> {
+  return listen<unknown>(APP_ERROR_EVENT, (event) => {
+    handler(toAppError(event.payload));
   });
 }

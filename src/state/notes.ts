@@ -10,6 +10,7 @@ import {
 } from "../api/tauri";
 import { SaveManager } from "../features/autosave/saveManager";
 import { pushErrorAtom } from "./errors";
+import { mergeNotes } from "./mergeNotes";
 import { appStore } from "./store";
 
 export type { Note, NoteId };
@@ -59,7 +60,8 @@ export const loadNotesAtom = atom(null, async (get, set) => {
   set(notesStatusAtom, "loading");
   try {
     const notes = await getNotes();
-    set(notesAtom, notes);
+    // Merge instead of replacing: notes may have been created (e.g. from the menu) while loading.
+    set(notesAtom, (current) => mergeNotes(current, notes));
     set(notesStatusAtom, "ready");
   } catch (error) {
     set(notesStatusAtom, "error");
@@ -67,11 +69,23 @@ export const loadNotesAtom = atom(null, async (get, set) => {
   }
 });
 
+/**
+ * Adds a freshly created note (from the UI button or the native menu) and selects it.
+ * The edits of the previously selected note are flushed first; they stay bound to its id.
+ */
+export const addCreatedNoteAtom = atom(null, (get, set, note: Note) => {
+  const previousId = get(selectedNoteIdAtom);
+  if (previousId !== null && previousId !== note.id) {
+    void noteSaveManager.flush(previousId);
+  }
+  set(notesAtom, (notes) => mergeNotes(notes, [note]));
+  set(selectedNoteIdAtom, note.id);
+});
+
 export const createNoteAtom = atom(null, async (_get, set) => {
   try {
     const note = await createNote();
-    set(notesAtom, (notes) => [note, ...notes]);
-    set(selectedNoteIdAtom, note.id);
+    set(addCreatedNoteAtom, note);
   } catch (error) {
     set(pushErrorAtom, toAppError(error));
   }
