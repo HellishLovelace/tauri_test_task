@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { NavLink, Outlet } from "react-router";
 import { useFlushOnWindowClose } from "../features/autosave/useFlushOnWindowClose";
 import { useBackendNoteEvents } from "../features/notes/useBackendNoteEvents";
+import { useNewNoteShortcut } from "../features/notes/useNewNoteShortcut";
 import { routes } from "../routes";
 import { loadNotesAtom } from "../state/notes";
 import { ErrorToasts } from "./ErrorToasts";
@@ -16,6 +17,7 @@ export function AppLayout() {
   const loadNotes = useSetAtom(loadNotesAtom);
   useFlushOnWindowClose();
   useBackendNoteEvents();
+  useNewNoteShortcut();
 
   // Notes are loaded once per app session, independent of the current page.
   useEffect(() => {
