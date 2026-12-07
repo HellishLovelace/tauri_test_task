@@ -150,15 +150,17 @@ textarea {
   min-width: 0;
 }
 
-.toast__kind {
-  font-size: 12px;
+.toast__title {
   font-weight: 600;
-  color: var(--color-danger);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
-.toast__message {
+.toast__description {
+  font-size: 13px;
+}
+
+.toast__details {
+  font-size: 12px;
+  color: var(--color-muted);
   overflow-wrap: anywhere;
 }
 

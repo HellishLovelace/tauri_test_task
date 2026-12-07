@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent } from "react";
 import type { Note } from "../../state/notes";
 import { getInitialDraft, useNoteAutosave } from "../autosave/useNoteAutosave";
+import { SaveStatusIndicator } from "./SaveStatusIndicator";
 
 interface NoteEditorProps {
   note: Note;
@@ -29,6 +30,9 @@ export function NoteEditor({ note }: NoteEditorProps) {
 
   return (
     <div className="note-editor">
+      <div className="note-editor__status">
+        <SaveStatusIndicator noteId={note.id} />
+      </div>
       <input
         className="note-editor__title"
         aria-label="Заголовок заметки"
