@@ -36,4 +36,4 @@ jobs:
           prerelease: false
           # GitHub strips non-ASCII characters from asset names, so the Cyrillic
           # product name would turn into "_1.0.0_x64-setup.exe".
-          releaseAssetNamePattern: "test-task_[version]_[arch][setup][ext]"
+          assetNamePattern: "test-task_[version]_[arch][setup][ext]"
