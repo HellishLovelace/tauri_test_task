@@ -1,7 +1,9 @@
+import { Provider } from "jotai";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { HashRouter } from "react-router";
 import { App } from "./App";
+import { appStore } from "./state/store";
 import "./styles.css";
 
 const rootElement = document.getElementById("root");
@@ -12,8 +14,10 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <HashRouter>
-      <App />
-    </HashRouter>
+    <Provider store={appStore}>
+      <HashRouter>
+        <App />
+      </HashRouter>
+    </Provider>
   </StrictMode>,
 );

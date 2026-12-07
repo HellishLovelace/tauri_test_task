@@ -1,6 +1,7 @@
 import { useSetAtom } from "jotai";
 import { useEffect } from "react";
 import { NavLink, Outlet } from "react-router";
+import { useFlushOnWindowClose } from "../features/autosave/useFlushOnWindowClose";
 import { routes } from "../routes";
 import { loadNotesAtom } from "../state/notes";
 import { ErrorToasts } from "./ErrorToasts";
@@ -12,6 +13,7 @@ const navItems = [
 
 export function AppLayout() {
   const loadNotes = useSetAtom(loadNotesAtom);
+  useFlushOnWindowClose();
 
   // Notes are loaded once per app session, independent of the current page.
   useEffect(() => {

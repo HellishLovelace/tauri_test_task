@@ -1,8 +1,9 @@
 /**
- * The only module that talks to the Tauri backend.
+ * The only module that talks to the Tauri backend (commands and window events).
  * Every command result is validated at runtime and every failure is normalized to `AppError`.
  */
 import { invoke, type InvokeArgs } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 
 export type NoteId = string;
 
@@ -101,4 +102,26 @@ export function updateNote({ noteId, title, body }: UpdateNoteParams): Promise<N
 
 export function deleteNote(noteId: NoteId): Promise<void> {
   return call("delete_note", isNull, { noteId }).then(() => undefined);
+}
+
+/**
+ * Intercepts closing of the current window (close button, Alt+F4): runs `beforeClose`
+ * once, then destroys the window. Repeated close requests while closing are ignored.
+ * Resolves to a function that removes the interception.
+ */
+export async function interceptWindowClose(beforeClose: () => Promise<void>): Promise<() => void> {
+  const appWindow = getCurrentWindow();
+  let closing = false;
+  return appWindow.onCloseRequested(async (event) => {
+    event.preventDefault();
+    if (closing) {
+      return;
+    }
+    closing = true;
+    try {
+      await beforeClose();
+    } finally {
+      await appWindow.destroy();
+    }
+  });
 }

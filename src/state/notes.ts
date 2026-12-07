@@ -7,9 +7,10 @@ import {
   updateNote,
   type Note,
   type NoteId,
-  type UpdateNoteParams,
 } from "../api/tauri";
+import { SaveManager } from "../features/autosave/saveManager";
 import { pushErrorAtom } from "./errors";
+import { appStore } from "./store";
 
 export type { Note, NoteId };
 
@@ -30,6 +31,23 @@ export const sortedNotesAtom = atom((get) =>
 export const selectedNoteAtom = atom((get) => {
   const id = get(selectedNoteIdAtom);
   return id === null ? null : (get(notesAtom).find((note) => note.id === id) ?? null);
+});
+
+/**
+ * Merges a note confirmed by the backend into the list.
+ * Older responses never overwrite newer data. Editor inputs keep their own draft state.
+ */
+export const applySavedNoteAtom = atom(null, (_get, set, saved: Note) => {
+  set(notesAtom, (notes) =>
+    notes.map((note) => (note.id === saved.id && saved.updatedAt >= note.updatedAt ? saved : note)),
+  );
+});
+
+/** App-wide autosave manager: one debounce timer, draft and request queue per note. */
+export const noteSaveManager = new SaveManager({
+  save: updateNote,
+  onSaved: (note) => appStore.set(applySavedNoteAtom, note),
+  onError: (_noteId, error) => appStore.set(pushErrorAtom, error),
 });
 
 /** Loads notes once; repeated calls while loading or after success are ignored. */
@@ -60,6 +78,8 @@ export const createNoteAtom = atom(null, async (_get, set) => {
 });
 
 export const deleteNoteAtom = atom(null, async (get, set, noteId: NoteId) => {
+  // Pending edits of a deleted note must not be saved (and must not resurrect it).
+  await noteSaveManager.cancel(noteId);
   try {
     await deleteNote(noteId);
   } catch (error) {
@@ -78,18 +98,4 @@ export const deleteNoteAtom = atom(null, async (get, set, noteId: NoteId) => {
     set(selectedNoteIdAtom, neighbor?.id ?? null);
   }
   set(notesAtom, (notes) => notes.filter((note) => note.id !== noteId));
-});
-
-/** Persists a note and merges the saved version into `notesAtom`. */
-export const saveNoteAtom = atom(null, async (_get, set, params: UpdateNoteParams) => {
-  try {
-    const saved = await updateNote(params);
-    set(notesAtom, (notes) =>
-      notes.map((note) =>
-        note.id === saved.id && saved.updatedAt >= note.updatedAt ? saved : note,
-      ),
-    );
-  } catch (error) {
-    set(pushErrorAtom, toAppError(error));
-  }
 });
