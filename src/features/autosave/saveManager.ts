@@ -21,10 +21,21 @@ export interface NoteDraft {
   body: string;
 }
 
+/**
+ * Save state of a note:
+ * - `pending`: edits are waiting for the debounce timer (or for a request in flight);
+ * - `saving`: a request is in flight and there are no newer edits;
+ * - `saved`: everything is confirmed by the backend;
+ * - `error`: the last save failed, the draft is kept for a retry;
+ * - `idle`: the manager knows nothing about the note (e.g. after `cancel`).
+ */
+export type SaveStatus = "idle" | "pending" | "saving" | "saved" | "error";
+
 export interface SaveManagerOptions {
   save: (params: UpdateNoteParams) => Promise<Note>;
   onSaved?: (note: Note) => void;
   onError?: (noteId: NoteId, error: AppError) => void;
+  onStatusChange?: (noteId: NoteId, status: SaveStatus) => void;
   debounceMs?: number;
 }
 
@@ -55,6 +66,7 @@ export class SaveManager {
   schedule(noteId: NoteId, draft: NoteDraft): void {
     const entry = this.getOrCreateEntry(noteId);
     entry.draft = { title: draft.title, body: draft.body };
+    this.setStatus(noteId, "pending");
     this.clearTimer(entry);
     entry.timer = setTimeout(() => {
       entry.timer = null;
@@ -99,6 +111,7 @@ export class SaveManager {
     entry.draft = null;
     this.clearTimer(entry);
     this.entries.delete(noteId);
+    this.setStatus(noteId, "idle");
     if (entry.inFlight) {
       await entry.inFlight;
     }
@@ -123,6 +136,7 @@ export class SaveManager {
     }
     entry.draft = null;
     entry.sending = draft;
+    this.setStatus(noteId, "saving");
 
     // Started in a microtask so that `inFlight` is set before the request can settle.
     const request = Promise.resolve().then(async () => {
@@ -130,11 +144,14 @@ export class SaveManager {
         const saved = await this.options.save({ noteId, title: draft.title, body: draft.body });
         if (!entry.cancelled) {
           this.options.onSaved?.(saved);
+          // Newer edits made during the request keep the note pending.
+          this.setStatus(noteId, entry.draft === null ? "saved" : "pending");
         }
       } catch (error) {
         if (!entry.cancelled) {
           // Keep the failed draft unless a newer edit has already replaced it.
           entry.draft ??= draft;
+          this.setStatus(noteId, "error");
           this.options.onError?.(noteId, toAppError(error));
         }
       } finally {
@@ -146,6 +163,10 @@ export class SaveManager {
 
     entry.inFlight = request;
     return request;
+  }
+
+  private setStatus(noteId: NoteId, status: SaveStatus): void {
+    this.options.onStatusChange?.(noteId, status);
   }
 
   private getOrCreateEntry(noteId: NoteId): Entry {

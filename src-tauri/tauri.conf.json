@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "tauri-test-task",
+  "productName": "Notes and Sphere",
   "version": "0.1.0",
   "identifier": "com.tauritesttask.app",
   "build": {
@@ -12,9 +12,12 @@
   "app": {
     "windows": [
       {
-        "title": "Tauri test task",
-        "width": 800,
-        "height": 600
+        "title": "Заметки и сфера",
+        "width": 1100,
+        "height": 720,
+        "minWidth": 720,
+        "minHeight": 480,
+        "center": true
       }
     ],
     "security": {

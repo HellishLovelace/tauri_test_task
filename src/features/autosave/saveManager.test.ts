@@ -222,4 +222,35 @@ describe("SaveManager", () => {
     expect(manager.hasPending("a")).toBe(false);
     expect(manager.getDraft("a")).toBeNull();
   });
+
+  it("reports save statuses", async () => {
+    const { save, calls } = controlledSave();
+    const statuses: string[] = [];
+    const manager = new SaveManager({
+      save,
+      onError: vi.fn(),
+      onStatusChange: (noteId, status) => statuses.push(`${noteId}:${status}`),
+      debounceMs: 500,
+    });
+
+    manager.schedule("a", { title: "1", body: "" });
+    await vi.advanceTimersByTimeAsync(500);
+    manager.schedule("a", { title: "2", body: "" }); // edit during the request
+    calls[0]?.request.resolve(toNote(calls[0].params));
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(500);
+    calls[1]?.request.reject({ kind: "io", message: "fail" });
+    await vi.advanceTimersByTimeAsync(0);
+    await manager.cancel("a");
+
+    expect(statuses).toEqual([
+      "a:pending",
+      "a:saving",
+      "a:pending",
+      "a:pending",
+      "a:saving",
+      "a:error",
+      "a:idle",
+    ]);
+  });
 });

@@ -1,6 +1,7 @@
 import { useAtomValue, useSetAtom } from "jotai";
 import { useEffect } from "react";
 import { dismissErrorAtom, errorsAtom, type ErrorToast } from "../state/errors";
+import { describeErrorKind } from "./errorText";
 
 export const TOAST_TIMEOUT_MS = 5000;
 
@@ -15,8 +16,13 @@ function Toast({ error }: { error: ErrorToast }) {
   return (
     <div className="toast" role="alert">
       <div className="toast__content">
-        <span className="toast__kind">{error.kind}</span>
-        <span className="toast__message">{error.message}</span>
+        <span className="toast__title">{error.context ?? describeErrorKind(error.kind)}</span>
+        {error.context ? (
+          <span className="toast__description">{describeErrorKind(error.kind)}</span>
+        ) : null}
+        <span className="toast__details" title={error.kind}>
+          {error.message}
+        </span>
       </div>
       <button
         type="button"

@@ -7,10 +7,11 @@ import { useNewNoteShortcut } from "../features/notes/useNewNoteShortcut";
 import { routes } from "../routes";
 import { loadNotesAtom } from "../state/notes";
 import { ErrorToasts } from "./ErrorToasts";
+import { AppLogo, NotesIcon, SphereIcon } from "./icons";
 
 const navItems = [
-  { to: routes.notes, label: "Заметки" },
-  { to: routes.sphere, label: "Сфера" },
+  { to: routes.notes, label: "Заметки", Icon: NotesIcon },
+  { to: routes.sphere, label: "Сфера", Icon: SphereIcon },
 ] as const;
 
 export function AppLayout() {
@@ -26,17 +27,24 @@ export function AppLayout() {
 
   return (
     <div className="app">
-      <nav className="app-nav">
-        {navItems.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            className={({ isActive }) => (isActive ? "app-nav__link is-active" : "app-nav__link")}
-          >
-            {item.label}
-          </NavLink>
-        ))}
-      </nav>
+      <header className="app-header">
+        <div className="app-header__brand">
+          <AppLogo />
+          <span>Заметки и сфера</span>
+        </div>
+        <nav className="app-nav" aria-label="Разделы">
+          {navItems.map(({ to, label, Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) => (isActive ? "app-nav__link is-active" : "app-nav__link")}
+            >
+              <Icon />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+      </header>
       <main className="app-content">
         <Outlet />
       </main>

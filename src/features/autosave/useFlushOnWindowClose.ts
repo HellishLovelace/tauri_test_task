@@ -33,7 +33,9 @@ export function useFlushOnWindowClose(): void {
           unlisten = stop;
         }
       })
-      .catch((error: unknown) => pushError(toAppError(error)));
+      .catch((error: unknown) =>
+        pushError({ ...toAppError(error), context: "Не удалось подготовить закрытие окна" }),
+      );
 
     return () => {
       disposed = true;
