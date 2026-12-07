@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent } from "react";
 import type { Note } from "../../state/notes";
-import { getInitialDraft, useNoteAutosave } from "../autosave/useNoteAutosave";
+import { useInitialDraft, useNoteAutosave } from "../autosave/useNoteAutosave";
 import { SaveStatusIndicator } from "./SaveStatusIndicator";
 
 interface NoteEditorProps {
@@ -9,11 +9,11 @@ interface NoteEditorProps {
 
 /**
  * Editor with a local draft. Mount it with `key={note.id}`: the draft is initialized
- * once per note (from an unsaved draft if there is one) and save responses never touch it,
+ * once per note (from an unsaved draft in `draftsAtom` if there is one) and save responses never touch it,
  * so typing during a save does not lose input or move the caret.
  */
 export function NoteEditor({ note }: NoteEditorProps) {
-  const [initialDraft] = useState(() => getInitialDraft(note));
+  const initialDraft = useInitialDraft(note);
   const [title, setTitle] = useState(initialDraft.title);
   const [body, setBody] = useState(initialDraft.body);
   const { scheduleSave } = useNoteAutosave(note.id);

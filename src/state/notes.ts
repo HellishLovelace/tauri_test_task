@@ -8,7 +8,7 @@ import {
   type Note,
   type NoteId,
 } from "../api/tauri";
-import { SaveManager, type SaveStatus } from "../features/autosave/saveManager";
+import { SaveManager, type NoteDraft, type SaveStatus } from "../features/autosave/saveManager";
 import { pushErrorAtom } from "./errors";
 import { mergeNotes } from "./mergeNotes";
 import { appStore } from "./store";
@@ -44,7 +44,15 @@ export const applySavedNoteAtom = atom(null, (_get, set, saved: Note) => {
   );
 });
 
-export type { SaveStatus };
+export type { NoteDraft, SaveStatus };
+
+const draftsWritableAtom = atom<Partial<Record<NoteId, NoteDraft>>>({});
+
+/**
+ * Unsaved drafts per note, mirrored from the save manager (read-only for the UI).
+ * A missing key means the note has no edits waiting to be confirmed by the backend.
+ */
+export const draftsAtom = atom((get) => get(draftsWritableAtom));
 
 /** Save status per note, mirrored from the save manager. Missing key means "idle". */
 export const saveStatusesAtom = atom<Partial<Record<NoteId, SaveStatus>>>({});
@@ -83,6 +91,12 @@ export const noteSaveManager = new SaveManager({
     }
     appStore.set(pushErrorAtom, { ...error, context: "Не удалось сохранить заметку" });
   },
+  onDraftChange: (noteId, draft) =>
+    appStore.set(draftsWritableAtom, (drafts) =>
+      draft === null
+        ? Object.fromEntries(Object.entries(drafts).filter(([id]) => id !== noteId))
+        : { ...drafts, [noteId]: draft },
+    ),
   onStatusChange: (noteId, status) =>
     appStore.set(saveStatusesAtom, (statuses) =>
       status === "idle"

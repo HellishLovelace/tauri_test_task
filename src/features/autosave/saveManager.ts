@@ -36,6 +36,8 @@ export interface SaveManagerOptions {
   onSaved?: (note: Note) => void;
   onError?: (noteId: NoteId, error: AppError) => void;
   onStatusChange?: (noteId: NoteId, status: SaveStatus) => void;
+  /** Called when the unconfirmed draft of a note (see `getDraft`) changes; `null` when none. */
+  onDraftChange?: (noteId: NoteId, draft: NoteDraft | null) => void;
   debounceMs?: number;
 }
 
@@ -47,6 +49,8 @@ interface Entry {
   /** Draft currently being sent. */
   sending: NoteDraft | null;
   timer: ReturnType<typeof setTimeout> | null;
+  /** Last value reported through `onDraftChange`. */
+  reportedDraft: NoteDraft | null;
   /** Settles (never rejects) when the current request finishes. */
   inFlight: Promise<void> | null;
   cancelled: boolean;
@@ -67,6 +71,7 @@ export class SaveManager {
     const entry = this.getOrCreateEntry(noteId);
     entry.draft = { title: draft.title, body: draft.body };
     this.setStatus(noteId, "pending");
+    this.reportDraft(noteId, entry);
     this.clearTimer(entry);
     entry.timer = setTimeout(() => {
       entry.timer = null;
@@ -112,6 +117,7 @@ export class SaveManager {
     this.clearTimer(entry);
     this.entries.delete(noteId);
     this.setStatus(noteId, "idle");
+    this.reportDraft(noteId, entry);
     if (entry.inFlight) {
       await entry.inFlight;
     }
@@ -152,17 +158,30 @@ export class SaveManager {
           // Keep the failed draft unless a newer edit has already replaced it.
           entry.draft ??= draft;
           this.setStatus(noteId, "error");
+          this.reportDraft(noteId, entry);
           this.options.onError?.(noteId, toAppError(error));
         }
       } finally {
         entry.sending = null;
         entry.inFlight = null;
+        if (!entry.cancelled) {
+          this.reportDraft(noteId, entry);
+        }
         this.removeIfIdle(noteId, entry);
       }
     });
 
     entry.inFlight = request;
     return request;
+  }
+
+  /** Reports the current unconfirmed draft if it changed since the last report. */
+  private reportDraft(noteId: NoteId, entry: Entry): void {
+    const current = entry.cancelled ? null : (entry.draft ?? entry.sending ?? null);
+    if (current !== entry.reportedDraft) {
+      entry.reportedDraft = current;
+      this.options.onDraftChange?.(noteId, current);
+    }
   }
 
   private setStatus(noteId: NoteId, status: SaveStatus): void {
@@ -172,7 +191,14 @@ export class SaveManager {
   private getOrCreateEntry(noteId: NoteId): Entry {
     let entry = this.entries.get(noteId);
     if (!entry) {
-      entry = { draft: null, sending: null, timer: null, inFlight: null, cancelled: false };
+      entry = {
+        draft: null,
+        sending: null,
+        timer: null,
+        reportedDraft: null,
+        inFlight: null,
+        cancelled: false,
+      };
       this.entries.set(noteId, entry);
     }
     return entry;
