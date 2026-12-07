@@ -30,7 +30,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
-          releaseName: "Заметки и сфера v__VERSION__"
+          releaseName: "Тестовое задание v__VERSION__"
           releaseBody: "Установщики для Windows (NSIS .exe и MSI). Описание проекта — в README."
           releaseDraft: true
           prerelease: false

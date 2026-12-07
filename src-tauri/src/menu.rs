@@ -29,13 +29,13 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&quit)
         .build()?;
     let edit = SubmenuBuilder::new(app, "&Правка")
-        .undo()
-        .redo()
+        .undo_with_text("Отменить")
+        .redo_with_text("Повторить")
         .separator()
-        .cut()
-        .copy()
-        .paste()
-        .select_all()
+        .cut_with_text("Вырезать")
+        .copy_with_text("Копировать")
+        .paste_with_text("Вставить")
+        .select_all_with_text("Выделить всё")
         .build()?;
 
     MenuBuilder::new(app).items(&[&file, &edit]).build()

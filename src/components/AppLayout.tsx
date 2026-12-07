@@ -30,7 +30,7 @@ export function AppLayout() {
       <header className="app-header">
         <div className="app-header__brand">
           <AppLogo />
-          <span>Заметки и сфера</span>
+          <span>Тестовое задание</span>
         </div>
         <nav className="app-nav" aria-label="Разделы">
           {navItems.map(({ to, label, Icon }) => (
