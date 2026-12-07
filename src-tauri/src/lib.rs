@@ -1,5 +1,6 @@
 mod commands;
 mod error;
+mod menu;
 mod model;
 mod store;
 mod window_close;
@@ -20,12 +21,14 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(CloseGuard::default())
         .on_window_event(window_close::on_window_event)
+        .on_menu_event(menu::handle_event)
         .setup(|app| {
             let data_dir = app
                 .path()
                 .app_data_dir()
                 .map_err(|err| AppError::AppDataDir(err.to_string()))?;
             app.manage(Mutex::new(NotesStore::new(data_dir.join(NOTES_FILE_NAME))));
+            app.set_menu(menu::build(app.handle())?)?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

@@ -30,9 +30,14 @@ pub async fn get_notes(state: NotesState<'_>) -> Result<Vec<Note>, AppError> {
     with_store(&state, NotesStore::list)
 }
 
+/// Creates an empty note. Shared by the `create_note` command and the native menu.
+pub fn create_note_in(state: &Mutex<NotesStore>) -> Result<Note, AppError> {
+    with_store(state, NotesStore::create)
+}
+
 #[tauri::command]
 pub async fn create_note(state: NotesState<'_>) -> Result<Note, AppError> {
-    with_store(&state, NotesStore::create)
+    create_note_in(&state)
 }
 
 #[tauri::command]
