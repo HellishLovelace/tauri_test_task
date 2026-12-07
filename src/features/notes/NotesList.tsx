@@ -6,8 +6,8 @@ import {
   selectedNoteIdAtom,
   sortedNotesAtom,
 } from "../../state/notes";
-import { Spinner } from "../../components/Spinner";
-import { formatUpdatedAt } from "./formatDate";
+import { TrashIcon } from "../../components/icons";
+import { formatUpdatedAt, notePreview } from "./formatDate";
 
 export function NotesList() {
   const status = useAtomValue(notesStatusAtom);
@@ -19,9 +19,17 @@ export function NotesList() {
 
   if (status === "idle" || status === "loading") {
     return (
-      <div className="notes-list__placeholder" role="status">
-        <Spinner />
-        <span>Загрузка…</span>
+      <div className="notes-list__loading" role="status" aria-label="Загрузка заметок">
+        <div className="notes-list__loading-label">
+          <span className="spinner" aria-hidden="true" />
+          <span>Загрузка…</span>
+        </div>
+        {[0, 1, 2, 3].map((index) => (
+          <div key={index} className="skeleton-item" aria-hidden="true">
+            <span className="skeleton skeleton--title" />
+            <span className="skeleton skeleton--text" />
+          </div>
+        ))}
       </div>
     );
   }
@@ -38,7 +46,14 @@ export function NotesList() {
   }
 
   if (notes.length === 0) {
-    return <div className="notes-list__placeholder">Нет заметок</div>;
+    return (
+      <div className="notes-list__placeholder">
+        <span>Нет заметок</span>
+        <span className="hint">
+          Нажмите «Новая заметка» или <kbd>Ctrl</kbd>+<kbd>N</kbd>
+        </span>
+      </div>
+    );
   }
 
   return (
@@ -59,6 +74,7 @@ export function NotesList() {
               <span className={note.title ? "notes-list__title" : "notes-list__title is-untitled"}>
                 {note.title || "Без названия"}
               </span>
+              <span className="notes-list__preview">{notePreview(note.body) || "Нет текста"}</span>
               <span className="notes-list__date">{formatUpdatedAt(note.updatedAt)}</span>
             </button>
             <button
@@ -68,7 +84,7 @@ export function NotesList() {
               title="Удалить"
               onClick={() => void deleteNote(note.id)}
             >
-              ×
+              <TrashIcon />
             </button>
           </li>
         );
