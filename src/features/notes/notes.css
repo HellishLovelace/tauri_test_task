@@ -283,3 +283,9 @@
   color: var(--color-muted);
   opacity: 0.7;
 }
+
+/* The caret is the focus indicator for the editor fields. */
+.note-editor__title:focus-visible,
+.note-editor__body:focus-visible {
+  outline: none;
+}
