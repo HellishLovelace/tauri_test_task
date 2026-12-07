@@ -54,12 +54,35 @@ export const selectedNoteSaveStatusAtom = atom((get): SaveStatus => {
   return id === null ? "idle" : (get(saveStatusesAtom)[id] ?? "idle");
 });
 
+/** Removes a note from the list; if it was selected, selects its neighbor (or nothing). */
+export const removeNoteLocallyAtom = atom(null, (get, set, noteId: NoteId) => {
+  if (get(selectedNoteIdAtom) === noteId) {
+    const ordered = get(sortedNotesAtom);
+    const index = ordered.findIndex((note) => note.id === noteId);
+    const neighbor = ordered[index + 1] ?? ordered[index - 1] ?? null;
+    set(selectedNoteIdAtom, neighbor?.id ?? null);
+  }
+  set(notesAtom, (notes) => notes.filter((note) => note.id !== noteId));
+});
+
 /** App-wide autosave manager: one debounce timer, draft and request queue per note. */
 export const noteSaveManager = new SaveManager({
   save: updateNote,
   onSaved: (note) => appStore.set(applySavedNoteAtom, note),
-  onError: (_noteId, error) =>
-    appStore.set(pushErrorAtom, { ...error, context: "Не удалось сохранить заметку" }),
+  onError: (noteId, error) => {
+    if (error.kind === "notFound") {
+      // The note no longer exists in the backend: drop it and its unsaved draft
+      // instead of retrying a save that can never succeed.
+      void noteSaveManager.cancel(noteId);
+      appStore.set(removeNoteLocallyAtom, noteId);
+      appStore.set(pushErrorAtom, {
+        ...error,
+        context: "Заметка была удалена, правки не сохранены",
+      });
+      return;
+    }
+    appStore.set(pushErrorAtom, { ...error, context: "Не удалось сохранить заметку" });
+  },
   onStatusChange: (noteId, status) =>
     appStore.set(saveStatusesAtom, (statuses) =>
       status === "idle"
@@ -108,7 +131,7 @@ export const createNoteAtom = atom(null, async (_get, set) => {
   }
 });
 
-export const deleteNoteAtom = atom(null, async (get, set, noteId: NoteId) => {
+export const deleteNoteAtom = atom(null, async (_get, set, noteId: NoteId) => {
   // Pending edits of a deleted note must not be saved (and must not resurrect it).
   await noteSaveManager.cancel(noteId);
   try {
@@ -122,11 +145,5 @@ export const deleteNoteAtom = atom(null, async (get, set, noteId: NoteId) => {
     }
   }
 
-  if (get(selectedNoteIdAtom) === noteId) {
-    const ordered = get(sortedNotesAtom);
-    const index = ordered.findIndex((note) => note.id === noteId);
-    const neighbor = ordered[index + 1] ?? ordered[index - 1] ?? null;
-    set(selectedNoteIdAtom, neighbor?.id ?? null);
-  }
-  set(notesAtom, (notes) => notes.filter((note) => note.id !== noteId));
+  set(removeNoteLocallyAtom, noteId);
 });
