@@ -47,18 +47,26 @@ export function PlusIcon() {
   );
 }
 
+/** Same motif as the app icon (src-tauri/icons/source.svg): a note sheet and a sphere. */
 export function AppLogo() {
   return (
     <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden="true">
       <defs>
         <linearGradient id="app-logo-gradient" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#7aa7ff" />
-          <stop offset="1" stopColor="#3b6fe0" />
+          <stop offset="1" stopColor="#2f5ec9" />
         </linearGradient>
       </defs>
-      <rect x="2" y="2" width="20" height="20" rx="6" fill="url(#app-logo-gradient)" />
-      <circle cx="12" cy="12" r="5" fill="none" stroke="#fff" strokeWidth="1.8" />
-      <path d="M7 12h10" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
+      <rect x="1" y="1" width="22" height="22" rx="6" fill="url(#app-logo-gradient)" />
+      <rect x="5" y="4.5" width="10" height="13" rx="1.8" fill="#fff" />
+      <path d="M7 8h6M7 10.5h4.5M7 13h5" stroke="#9db8ee" strokeWidth="1.2" strokeLinecap="round" />
+      <circle cx="16" cy="16" r="4.6" fill="#dce8ff" stroke="#2f5ec9" strokeWidth="1" />
+      <path
+        d="M11.4 16h9.2M16 11.4c-1.6 2.6-1.6 6.6 0 9.2"
+        stroke="#3b6fe0"
+        strokeWidth="0.9"
+        fill="none"
+      />
     </svg>
   );
 }

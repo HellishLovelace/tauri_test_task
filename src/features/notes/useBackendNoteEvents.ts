@@ -1,7 +1,7 @@
 import { useSetAtom } from "jotai";
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { onAppError, onNoteCreated, toAppError } from "../../api/tauri";
+import { onAppError, onAppWarning, onNoteCreated, toAppError } from "../../api/tauri";
 import { routes } from "../../routes";
 import { pushErrorAtom } from "../../state/errors";
 import { addCreatedNoteAtom } from "../../state/notes";
@@ -48,6 +48,17 @@ export function useBackendNoteEvents(): void {
       }),
     );
     keep(onAppError(pushError));
+    keep(
+      onAppWarning((warning) =>
+        pushError({
+          level: "warning",
+          kind: warning.kind,
+          message: warning.message,
+          context: "Файл заметок был повреждён",
+          description: `Он сохранён как ${warning.path}, список начат заново.`,
+        }),
+      ),
+    );
 
     return () => {
       disposed = true;

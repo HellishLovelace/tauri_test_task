@@ -3,6 +3,7 @@ import {
   deleteNoteAtom,
   loadNotesAtom,
   notesStatusAtom,
+  selectNoteAtom,
   selectedNoteIdAtom,
   sortedNotesAtom,
 } from "../../state/notes";
@@ -13,7 +14,7 @@ export function NotesList() {
   const status = useAtomValue(notesStatusAtom);
   const notes = useAtomValue(sortedNotesAtom);
   const selectedId = useAtomValue(selectedNoteIdAtom);
-  const selectNote = useSetAtom(selectedNoteIdAtom);
+  const selectNote = useSetAtom(selectNoteAtom);
   const deleteNote = useSetAtom(deleteNoteAtom);
   const loadNotes = useSetAtom(loadNotesAtom);
 

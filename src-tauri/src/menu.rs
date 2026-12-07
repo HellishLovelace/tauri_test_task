@@ -5,13 +5,10 @@
 //! failures are reported with `app://error`. "Выход" closes windows through the
 //! regular close path, so the frontend flushes pending saves first.
 
-use std::sync::Mutex;
-
 use tauri::menu::{Menu, MenuBuilder, MenuEvent, MenuItemBuilder, SubmenuBuilder};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
-use crate::commands::create_note_in;
-use crate::error::AppError;
+use crate::commands::{APP_ERROR_EVENT, run_store};
 use crate::store::NotesStore;
 
 pub const NEW_NOTE_ID: &str = "new_note";
@@ -19,8 +16,6 @@ pub const QUIT_ID: &str = "quit";
 
 /// Emitted with the created `Note` after "Новая заметка" is chosen in the menu.
 pub const NOTE_CREATED_EVENT: &str = "notes://created";
-/// Emitted with an `AppError` for failures that are not a command result.
-pub const APP_ERROR_EVENT: &str = "app://error";
 
 pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let new_note = MenuItemBuilder::with_id(NEW_NOTE_ID, "&Новая заметка")
@@ -34,13 +29,13 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&quit)
         .build()?;
     let edit = SubmenuBuilder::new(app, "&Правка")
-        .undo()
-        .redo()
+        .undo_with_text("Отменить")
+        .redo_with_text("Повторить")
         .separator()
-        .cut()
-        .copy()
-        .paste()
-        .select_all()
+        .cut_with_text("Вырезать")
+        .copy_with_text("Копировать")
+        .paste_with_text("Вставить")
+        .select_all_with_text("Выделить всё")
         .build()?;
 
     MenuBuilder::new(app).items(&[&file, &edit]).build()
@@ -55,19 +50,17 @@ pub fn handle_event<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
 }
 
 fn create_note_from_menu<R: Runtime>(app: &AppHandle<R>) {
-    let result = match app.try_state::<Mutex<NotesStore>>() {
-        Some(state) => create_note_in(&state),
-        None => Err(AppError::AppDataDir(
-            "notes store is not initialized".to_owned(),
-        )),
-    };
-    let emitted = match result {
-        Ok(note) => app.emit(NOTE_CREATED_EVENT, &note),
-        Err(err) => app.emit(APP_ERROR_EVENT, &err),
-    };
-    if let Err(err) = emitted {
-        eprintln!("failed to notify the frontend about a menu action: {err}");
-    }
+    let app = app.clone();
+    // The store does blocking file I/O; keep the menu (main) thread free.
+    tauri::async_runtime::spawn(async move {
+        let emitted = match run_store(&app, NotesStore::create).await {
+            Ok(note) => app.emit(NOTE_CREATED_EVENT, &note),
+            Err(err) => app.emit(APP_ERROR_EVENT, &err),
+        };
+        if let Err(err) = emitted {
+            eprintln!("failed to notify the frontend about a menu action: {err}");
+        }
+    });
 }
 
 /// Requests closing every window instead of exiting the process directly, so the

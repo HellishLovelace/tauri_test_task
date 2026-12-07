@@ -20,6 +20,12 @@ pub enum AppError {
 
     #[error("notes store is unavailable: a previous operation panicked while holding the lock")]
     LockPoisoned,
+
+    #[error("notes file has unsupported format version {version}")]
+    UnsupportedVersion { version: u64 },
+
+    #[error("background task failed: {0}")]
+    Task(String),
 }
 
 impl AppError {
@@ -31,6 +37,8 @@ impl AppError {
             Self::NotFound { .. } => "notFound",
             Self::AppDataDir(_) => "appDataDir",
             Self::LockPoisoned => "lockPoisoned",
+            Self::UnsupportedVersion { .. } => "unsupportedVersion",
+            Self::Task(_) => "task",
         }
     }
 }

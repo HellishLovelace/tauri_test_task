@@ -8,8 +8,9 @@ import {
   type Note,
   type NoteId,
 } from "../api/tauri";
-import { SaveManager, type SaveStatus } from "../features/autosave/saveManager";
+import { SaveManager, type NoteDraft, type SaveStatus } from "../features/autosave/saveManager";
 import { pushErrorAtom } from "./errors";
+import { orderNotes, sortByUpdatedAt } from "./listOrder";
 import { mergeNotes } from "./mergeNotes";
 import { appStore } from "./store";
 
@@ -24,10 +25,28 @@ export const notesStatusAtom = atom<NotesStatus>("idle");
 /** Currently selected note; `null` when nothing is selected. Survives page navigation. */
 export const selectedNoteIdAtom = atom<NoteId | null>(null);
 
-/** Notes as shown in the list: most recently updated first. */
-export const sortedNotesAtom = atom((get) =>
-  [...get(notesAtom)].sort((a, b) => b.updatedAt - a.updatedAt),
-);
+/**
+ * Order of the list captured when the selection changes or notes are loaded/created,
+ * so the open note does not jump to the top on every autosave.
+ */
+const listOrderAtom = atom<NoteId[] | null>(null);
+
+/** Notes as shown in the list (see `orderNotes`). */
+export const sortedNotesAtom = atom((get) => orderNotes(get(notesAtom), get(listOrderAtom)));
+
+/** Re-sorts the list by `updatedAt` and freezes that order. */
+const refreshListOrderAtom = atom(null, (get, set) => {
+  set(
+    listOrderAtom,
+    sortByUpdatedAt(get(notesAtom)).map((note) => note.id),
+  );
+});
+
+/** Selects a note (or nothing) and re-sorts the list. */
+export const selectNoteAtom = atom(null, (_get, set, noteId: NoteId | null) => {
+  set(selectedNoteIdAtom, noteId);
+  set(refreshListOrderAtom);
+});
 
 export const selectedNoteAtom = atom((get) => {
   const id = get(selectedNoteIdAtom);
@@ -44,7 +63,15 @@ export const applySavedNoteAtom = atom(null, (_get, set, saved: Note) => {
   );
 });
 
-export type { SaveStatus };
+export type { NoteDraft, SaveStatus };
+
+const draftsWritableAtom = atom<Partial<Record<NoteId, NoteDraft>>>({});
+
+/**
+ * Unsaved drafts per note, mirrored from the save manager (read-only for the UI).
+ * A missing key means the note has no edits waiting to be confirmed by the backend.
+ */
+export const draftsAtom = atom((get) => get(draftsWritableAtom));
 
 /** Save status per note, mirrored from the save manager. Missing key means "idle". */
 export const saveStatusesAtom = atom<Partial<Record<NoteId, SaveStatus>>>({});
@@ -60,7 +87,7 @@ export const removeNoteLocallyAtom = atom(null, (get, set, noteId: NoteId) => {
     const ordered = get(sortedNotesAtom);
     const index = ordered.findIndex((note) => note.id === noteId);
     const neighbor = ordered[index + 1] ?? ordered[index - 1] ?? null;
-    set(selectedNoteIdAtom, neighbor?.id ?? null);
+    set(selectNoteAtom, neighbor?.id ?? null);
   }
   set(notesAtom, (notes) => notes.filter((note) => note.id !== noteId));
 });
@@ -83,6 +110,12 @@ export const noteSaveManager = new SaveManager({
     }
     appStore.set(pushErrorAtom, { ...error, context: "Не удалось сохранить заметку" });
   },
+  onDraftChange: (noteId, draft) =>
+    appStore.set(draftsWritableAtom, (drafts) =>
+      draft === null
+        ? Object.fromEntries(Object.entries(drafts).filter(([id]) => id !== noteId))
+        : { ...drafts, [noteId]: draft },
+    ),
   onStatusChange: (noteId, status) =>
     appStore.set(saveStatusesAtom, (statuses) =>
       status === "idle"
@@ -103,6 +136,7 @@ export const loadNotesAtom = atom(null, async (get, set) => {
     // Merge instead of replacing: notes may have been created (e.g. from the menu) while loading.
     set(notesAtom, (current) => mergeNotes(current, notes));
     set(notesStatusAtom, "ready");
+    set(refreshListOrderAtom);
   } catch (error) {
     set(notesStatusAtom, "error");
     set(pushErrorAtom, { ...toAppError(error), context: "Не удалось загрузить заметки" });
@@ -119,7 +153,7 @@ export const addCreatedNoteAtom = atom(null, (get, set, note: Note) => {
     void noteSaveManager.flush(previousId);
   }
   set(notesAtom, (notes) => mergeNotes(notes, [note]));
-  set(selectedNoteIdAtom, note.id);
+  set(selectNoteAtom, note.id);
 });
 
 export const createNoteAtom = atom(null, async (_get, set) => {

@@ -277,6 +277,10 @@ kbd {
   }
 }
 
+.toast--warning {
+  border-left-color: #d4a017;
+}
+
 .toast__content {
   display: flex;
   flex: 1;

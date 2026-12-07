@@ -11,6 +11,10 @@ export function describeErrorKind(kind: string): string {
       return "Не найдена папка данных приложения";
     case "lockPoisoned":
       return "Хранилище заметок недоступно, перезапустите приложение";
+    case "unsupportedVersion":
+      return "Файл заметок создан более новой версией приложения";
+    case "task":
+      return "Внутренняя ошибка фоновой задачи";
     case "invalidResponse":
       return "Некорректный ответ от приложения";
     default:

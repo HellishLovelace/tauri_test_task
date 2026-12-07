@@ -253,4 +253,37 @@ describe("SaveManager", () => {
       "a:idle",
     ]);
   });
+
+  it("reports draft changes for mirroring into state", async () => {
+    const { save, calls } = controlledSave();
+    const drafts: [string, string | null][] = [];
+    const manager = new SaveManager({
+      save,
+      onError: vi.fn(),
+      onDraftChange: (noteId, draft) => drafts.push([noteId, draft?.title ?? null]),
+      debounceMs: 500,
+    });
+
+    manager.schedule("a", { title: "1", body: "" });
+    await vi.advanceTimersByTimeAsync(500); // request in flight: draft "1" is still unconfirmed
+    manager.schedule("a", { title: "2", body: "" });
+    calls[0]?.request.resolve(toNote(calls[0].params));
+    await vi.advanceTimersByTimeAsync(500); // "2" is sent
+    calls[1]?.request.reject({ kind: "io", message: "fail" }); // failed: "2" stays
+    await vi.advanceTimersByTimeAsync(0);
+    const retry = manager.flush("a"); // retried
+    await vi.advanceTimersByTimeAsync(0);
+    calls[2]?.request.resolve(toNote(calls[2].params));
+    await retry;
+    manager.schedule("b", { title: "x", body: "" });
+    await manager.cancel("b");
+
+    expect(drafts).toEqual([
+      ["a", "1"],
+      ["a", "2"],
+      ["a", null],
+      ["b", "x"],
+      ["b", null],
+    ]);
+  });
 });
